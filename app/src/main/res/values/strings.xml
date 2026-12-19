@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">Đếm Ngược</string>
+
+    <!-- Widgets -->
+    <string name="widget_small_label">Đếm Ngược (2×2)</string>
+    <string name="widget_wide_label">Đếm Ngược (4×2)</string>
+    <string name="widget_small_description">Hiển thị số ngày còn lại của một điểm mốc dạng ô vuông gọn gàng.</string>
+    <string name="widget_wide_description">Hiển thị chi tiết một điểm mốc kèm ngày đích và thanh tiến trình.</string>
+    <string name="widget_config_title">Chọn điểm mốc cho tiện ích</string>
+    <string name="widget_config_subtitle">Mỗi tiện ích trên màn hình chính hiển thị một điểm mốc riêng biệt.</string>
+    <string name="widget_config_empty">Bạn chưa có điểm mốc nào. Hãy mở ứng dụng để tạo mốc đầu tiên.</string>
+    <string name="widget_config_open_app">Mở ứng dụng Đếm Ngược</string>
+    <string name="widget_missing_title">Chưa chọn mốc</string>
+    <string name="widget_missing_subtitle">Chạm để chọn</string>
+    <string name="widget_deleted_title">Mốc đã xóa</string>
+    <string name="widget_deleted_subtitle">Chạm để đổi mốc</string>
+    <string name="widget_today_short">HÔM NAY</string>
+    <string name="widget_days_left_short">NGÀY NỮA</string>
+    <string name="widget_days_ago_short">NGÀY TRƯỚC</string>
+
+    <!-- Home screen -->
+    <string name="home_subtitle_empty">Theo dõi những ngày quan trọng</string>
+    <string name="home_filter_all">Tất cả</string>
+    <string name="home_filter_upcoming">Sắp tới</string>
+    <string name="home_filter_past">Đã qua</string>
+    <string name="home_filter_pinned">Đã ghim</string>
+    <string name="home_featured_label">Mốc gần nhất</string>
+    <string name="home_upcoming_section">Các điểm mốc của bạn</string>
+    <string name="home_fab_create">Tạo mốc</string>
+    <string name="home_empty_title">Chưa có điểm mốc nào</string>
+    <string name="home_empty_body">Tạo ngày sinh nhật, kỳ thi, chuyến đi hoặc kỷ niệm — mỗi mốc đều có thể ghim thành một tiện ích riêng trên màn hình chính.</string>
+    <string name="home_empty_cta">Tạo điểm mốc đầu tiên</string>
+    <string name="home_quick_suggestions">Gợi ý tạo nhanh</string>
+    <string name="home_filter_empty">Không có điểm mốc nào trong mục này.</string>
+
+    <!-- Milestone actions -->
+    <string name="action_pin_widget">Ghim tiện ích</string>
+    <string name="action_add_another_widget">Thêm tiện ích</string>
+    <string name="action_edit">Chỉnh sửa</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_save">Lưu điểm mốc</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_back">Quay lại</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_pick_date">Chọn ngày</string>
+
+    <!-- Create / Edit sheet -->
+    <string name="sheet_create_title">Tạo điểm mốc mới</string>
+    <string name="sheet_edit_title">Chỉnh sửa điểm mốc</string>
+    <string name="field_title_label">Tên điểm mốc</string>
+    <string name="field_title_placeholder">Ví dụ: Chuyến đi Đà Lạt, Sinh nhật mẹ…</string>
+    <string name="field_title_error">Vui lòng nhập tên điểm mốc</string>
+    <string name="field_date_label">Ngày mục tiêu</string>
+    <string name="field_note_label">Ghi chú (không bắt buộc)</string>
+    <string name="field_note_placeholder">Thêm lời nhắc ngắn…</string>
+    <string name="field_repeat_yearly">Lặp lại hàng năm</string>
+    <string name="field_repeat_yearly_desc">Tự động chuyển sang năm sau khi ngày mốc đi qua</string>
+    <string name="field_category_label">Danh mục</string>
+    <string name="field_color_label">Màu sắc &amp; giao diện tiện ích</string>
+    <string name="field_preview_label">Xem trước tiện ích màn hình chính</string>
+
+    <!-- Detail screen -->
+    <string name="detail_title">Chi tiết điểm mốc</string>
+    <string name="detail_widget_section">Tiện ích màn hình chính</string>
+    <string name="detail_widget_size_small">Ô vuông 2×2</string>
+    <string name="detail_widget_size_wide">Hình ngang 4×2</string>
+    <string name="detail_widget_pin_button">Ghim tiện ích này lên màn hình chính</string>
+    <string name="detail_widget_hint">Bạn có thể tạo nhiều tiện ích cùng lúc — mỗi điểm mốc có một tiện ích độc lập tự cập nhật mỗi ngày.</string>
+    <string name="detail_target_date">Ngày đích</string>
+    <string name="detail_breakdown">Quy đổi thời gian</string>
+    <string name="detail_progress">Tiến độ</string>
+    <string name="detail_note">Ghi chú</string>
+    <string name="detail_repeat">Lặp lại</string>
+    <string name="detail_repeat_yes">Mỗi năm</string>
+    <string name="detail_repeat_no">Một lần</string>
+    <string name="detail_delete_title">Xóa điểm mốc này?</string>
+    <string name="detail_delete_body">Điểm mốc sẽ bị xóa khỏi danh sách và các tiện ích đang hiển thị nó sẽ nhắc chọn mốc khác.</string>
+
+    <!-- Pin feedback -->
+    <string name="pin_dialog_title">Thêm tiện ích ra màn hình chính</string>
+    <string name="pin_dialog_choose_size">Chọn kiểu tiện ích cho mốc này:</string>
+    <string name="pin_manual_title">Hướng dẫn thêm thủ công</string>
+    <string name="pin_manual_body">Trình khởi chạy hiện tại chưa hỗ trợ ghim tự động. Bạn có thể tự thêm tiện ích rất nhanh:\n\n1. Nhấn giữ khoảng trống trên màn hình chính.\n2. Chọn mục Tiện ích (Widgets).\n3. Tìm \"Đếm Ngược\" và kéo kiểu 2×2 hoặc 4×2 ra màn hình.\n4. Chọn điểm mốc bạn muốn hiển thị.</string>
+    <string name="pin_request_sent">Đã gửi yêu cầu ghim tiện ích — hãy xác nhận trên màn hình chính!</string>
+    <string name="msg_milestone_saved">Đã lưu điểm mốc</string>
+    <string name="msg_milestone_deleted">Đã xóa điểm mốc</string>
+    <string name="cd_category_icon">Biểu tượng danh mục</string>
+    <string name="cd_empty_illustration">Minh họa lịch để bàn trống</string>
+    <string name="cd_hero_background">Nền bình minh tối giản</string>
+    <string name="cd_color_swatch">Chọn màu %1$s</string>
+    <string name="cd_color_selected">Đã chọn màu %1$s</string>
+</resources>

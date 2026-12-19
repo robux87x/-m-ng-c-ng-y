@@ -1,0 +1,6 @@
+{
+  "name": "Đếm Ngược",
+  "description": "Ứng dụng đếm ngược ngày đến các điểm mốc quan trọng, hỗ trợ ghim tiện ích riêng cho từng mốc lên màn hình chính.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
