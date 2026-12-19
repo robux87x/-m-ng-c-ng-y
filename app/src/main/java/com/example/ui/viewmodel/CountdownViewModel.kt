@@ -37,7 +37,9 @@ data class MilestoneDraft(
     val category: MilestoneCategory = MilestoneCategory.EVENT,
     val palette: MilestonePalette = MilestonePalette.TERRACOTTA,
     val note: String = "",
-    val repeatYearly: Boolean = false
+    val repeatYearly: Boolean = false,
+    val customColorArgb: Int? = null,
+    val backgroundImagePath: String? = null
 )
 
 data class CountdownUiState(
@@ -181,7 +183,9 @@ class CountdownViewModel @JvmOverloads constructor(
             category = milestone.category,
             palette = milestone.palette,
             note = milestone.note,
-            repeatYearly = milestone.repeatYearly
+            repeatYearly = milestone.repeatYearly,
+            customColorArgb = milestone.customColorArgb,
+            backgroundImagePath = milestone.backgroundImagePath
         )
     }
 
@@ -203,7 +207,9 @@ class CountdownViewModel @JvmOverloads constructor(
                 category = draft.category,
                 palette = draft.palette,
                 note = draft.note.trim(),
-                repeatYearly = draft.repeatYearly
+                repeatYearly = draft.repeatYearly,
+                customColorArgb = draft.customColorArgb,
+                backgroundImagePath = draft.backgroundImagePath
             )
             val savedId = repository.saveMilestone(milestone)
             val savedMilestone = milestone.copy(id = savedId)

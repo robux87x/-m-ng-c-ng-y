@@ -1,5 +1,6 @@
 package com.example.data.model
 
+import android.graphics.Color as AndroidColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Celebration
@@ -108,6 +109,57 @@ enum class MilestonePalette(
     }
 }
 
+object WidgetColorUtils {
+    /** Relative luminance (0f = black, 1f = white). */
+    fun luminance(argb: Int): Float {
+        val r = AndroidColor.red(argb) / 255f
+        val g = AndroidColor.green(argb) / 255f
+        val b = AndroidColor.blue(argb) / 255f
+        return 0.2126f * r + 0.7152f * g + 0.0722f * b
+    }
+
+    /** True if the solid color is bright enough that dark ink is more legible than white ink. */
+    fun isLightColor(argb: Int): Boolean = luminance(argb) > 0.64f
+
+    /** Derives a rich slightly darker end color for smooth diagonal gradients on custom 16M colors. */
+    fun deriveGradientEnd(argb: Int): Int {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(argb, hsv)
+        hsv[2] = (hsv[2] * 0.78f).coerceIn(0f, 1f)
+        hsv[1] = (hsv[1] * 1.12f).coerceIn(0f, 1f)
+        return AndroidColor.HSVToColor(hsv)
+    }
+
+    /** Ensures accent tint used against white or dark UI surfaces stays readable. */
+    fun readableAccentOnSurface(argb: Int, darkSurface: Boolean): Color {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(argb, hsv)
+        if (darkSurface && hsv[2] < 0.72f) {
+            hsv[2] = 0.80f
+            hsv[1] = (hsv[1] * 0.85f).coerceIn(0f, 1f)
+        } else if (!darkSurface && hsv[2] > 0.78f && hsv[1] < 0.35f) {
+            // Very pale/white custom color -> deepen slightly for text legibility on ivory cards
+            hsv[2] = 0.45f
+        } else if (!darkSurface && luminance(argb) > 0.72f) {
+            hsv[2] = (hsv[2] * 0.68f).coerceIn(0f, 1f)
+        }
+        return Color(AndroidColor.HSVToColor(hsv))
+    }
+
+    fun formatHexRgb(argb: Int): String {
+        return String.format("#%06X", argb and 0xFFFFFF)
+    }
+
+    fun parseHexRgb(input: String): Int? {
+        val clean = input.trim().removePrefix("#")
+        if (clean.length != 6) return null
+        return runCatching {
+            val rgb = clean.toLong(16).toInt()
+            rgb or (0xFF shl 24)
+        }.getOrNull()
+    }
+}
+
 data class Milestone(
     val id: Long = 0L,
     val title: String,
@@ -117,8 +169,56 @@ data class Milestone(
     val palette: MilestonePalette = MilestonePalette.TERRACOTTA,
     val note: String = "",
     val repeatYearly: Boolean = false,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val customColorArgb: Int? = null,
+    val backgroundImagePath: String? = null
 ) {
+    /** True when user picked a custom photo background that currently exists or is set. */
+    val hasCustomPhoto: Boolean
+        get() = !backgroundImagePath.isNullOrBlank()
+
+    /** Base ARGB color representing the milestone's theme (custom 16M color or preset palette accent). */
+    val baseAccentArgb: Int
+        get() = customColorArgb ?: palette.widgetAccentHex
+
+    /** True when the widget card background uses dark text instead of white text. */
+    val usesDarkWidgetText: Boolean
+        get() = !hasCustomPhoto && customColorArgb != null && WidgetColorUtils.isLightColor(customColorArgb)
+
+    fun accentColor(darkTheme: Boolean): Color {
+        val custom = customColorArgb
+        return if (custom != null) {
+            WidgetColorUtils.readableAccentOnSurface(custom, darkTheme)
+        } else {
+            if (darkTheme) palette.darkAccentColor else palette.accentColor
+        }
+    }
+
+    fun softContainerColor(darkTheme: Boolean): Color {
+        val custom = customColorArgb
+        return if (custom != null) {
+            Color(custom).copy(alpha = if (darkTheme) 0.24f else 0.14f)
+        } else {
+            if (darkTheme) palette.darkContainerColor else palette.softContainerColor
+        }
+    }
+
+    fun widgetGradientColors(): List<Color> {
+        val custom = customColorArgb
+        return if (custom != null) {
+            listOf(Color(custom), Color(WidgetColorUtils.deriveGradientEnd(custom)))
+        } else {
+            when (palette) {
+                MilestonePalette.TERRACOTTA -> listOf(Color(0xFFE46447), Color(0xFFBC3F24))
+                MilestonePalette.SAGE -> listOf(Color(0xFF3A8773), Color(0xFF215547))
+                MilestonePalette.COBALT -> listOf(Color(0xFF3A71A1), Color(0xFF1F4568))
+                MilestonePalette.AMBER -> listOf(Color(0xFFD89124), Color(0xFFA6650A))
+                MilestonePalette.PLUM -> listOf(Color(0xFF954F78), Color(0xFF5F2B4A))
+                MilestonePalette.SLATE -> listOf(Color(0xFF4E5B69), Color(0xFF29313A))
+            }
+        }
+    }
+
     /** Effective next target date (advances yearly if repeatYearly is true and date has passed). */
     fun effectiveTargetEpochDay(todayEpochDay: Long = DateUtils.todayEpochDay()): Long {
         return if (repeatYearly) {
@@ -156,7 +256,9 @@ data class Milestone(
         paletteName = palette.name,
         note = note,
         repeatYearly = repeatYearly,
-        createdAtMillis = createdAtMillis
+        createdAtMillis = createdAtMillis,
+        customColorArgb = customColorArgb,
+        backgroundImagePath = backgroundImagePath
     )
 
     companion object {
@@ -169,7 +271,9 @@ data class Milestone(
             palette = MilestonePalette.fromName(entity.paletteName),
             note = entity.note,
             repeatYearly = entity.repeatYearly,
-            createdAtMillis = entity.createdAtMillis
+            createdAtMillis = entity.createdAtMillis,
+            customColorArgb = entity.customColorArgb,
+            backgroundImagePath = entity.backgroundImagePath
         )
     }
 }

@@ -13,5 +13,7 @@ data class MilestoneEntity(
     val paletteName: String,
     val note: String = "",
     val repeatYearly: Boolean = false,
-    val createdAtMillis: Long = System.currentTimeMillis()
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val customColorArgb: Int? = null,
+    val backgroundImagePath: String? = null
 )

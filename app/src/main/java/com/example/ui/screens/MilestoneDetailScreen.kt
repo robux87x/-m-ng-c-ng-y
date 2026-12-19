@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -63,7 +64,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +77,7 @@ import com.example.data.model.DateUtils
 import com.example.data.model.Milestone
 import com.example.ui.components.WidgetPreviewSmall
 import com.example.ui.components.WidgetPreviewWide
-import com.example.ui.components.gradientColors
+import com.example.ui.components.rememberWidgetPhotoBitmap
 import com.example.widget.WidgetSizeStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,8 +101,14 @@ fun MilestoneDetailScreen(
     val effectiveTarget = milestone.effectiveTargetEpochDay(todayEpochDay)
     val progress = milestone.progress(todayEpochDay)
     val dark = isSystemInDarkTheme()
-    val accent = if (dark) milestone.palette.darkAccentColor else milestone.palette.accentColor
-    val softBg = if (dark) milestone.palette.darkContainerColor else milestone.palette.softContainerColor
+    val accent = milestone.accentColor(dark)
+    val softBg = milestone.softContainerColor(dark)
+    val heroPhoto = rememberWidgetPhotoBitmap(milestone.backgroundImagePath, maxSidePx = 720)
+    val useDarkHeroText = heroPhoto == null && milestone.usesDarkWidgetText
+    val heroPrimaryInk = if (useDarkHeroText) Color(0xFF1F1A17) else Color.White
+    val heroSecondaryInk = if (useDarkHeroText) Color(0xCC1F1A17) else Color.White.copy(alpha = 0.90f)
+    val heroPillBg = if (useDarkHeroText) Color(0x1F1F1A17) else Color.White.copy(alpha = 0.22f)
+    val heroTrackBg = if (useDarkHeroText) Color(0x2E1F1A17) else Color.White.copy(alpha = 0.28f)
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -193,21 +202,55 @@ fun MilestoneDetailScreen(
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Hero Gradient Countdown Banner
+                // Hero Gradient or Photo Countdown Banner
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(28.dp))
-                        .background(Brush.linearGradient(milestone.palette.gradientColors()))
-                        .padding(24.dp)
+                        .background(Brush.linearGradient(milestone.widgetGradientColors()))
+                        .then(
+                            if (useDarkHeroText) {
+                                Modifier.border(
+                                    1.dp,
+                                    Color(0x26000000),
+                                    RoundedCornerShape(28.dp)
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
                 ) {
+                    if (heroPhoto != null) {
+                        Image(
+                            bitmap = heroPhoto.asImageBitmap(),
+                            contentDescription = milestone.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.matchParentSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0x880F0C0A),
+                                            Color(0x680F0C0A),
+                                            Color(0xB30F0C0A)
+                                        )
+                                    )
+                                )
+                        )
+                    }
+
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Surface(
                             shape = RoundedCornerShape(100.dp),
-                            color = Color.White.copy(alpha = 0.22f)
+                            color = heroPillBg
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -217,13 +260,13 @@ fun MilestoneDetailScreen(
                                 Icon(
                                     imageVector = milestone.category.icon,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = heroPrimaryInk,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = milestone.category.labelVi,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White
+                                    color = heroPrimaryInk
                                 )
                             }
                         }
@@ -237,14 +280,14 @@ fun MilestoneDetailScreen(
                                 lineHeight = 76.sp,
                                 fontWeight = FontWeight.ExtraBold
                             ),
-                            color = Color.White
+                            color = heroPrimaryInk
                         )
 
                         if (daysLeft != 0L) {
                             Text(
                                 text = DateUtils.formatDaysStatusLabel(daysLeft),
                                 style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
-                                color = Color.White.copy(alpha = 0.90f)
+                                color = heroSecondaryInk
                             )
                         }
 
@@ -253,7 +296,7 @@ fun MilestoneDetailScreen(
                         Text(
                             text = milestone.title,
                             style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White
+                            color = heroPrimaryInk
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -261,7 +304,7 @@ fun MilestoneDetailScreen(
                         Text(
                             text = DateUtils.formatFullDateVi(effectiveTarget),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.90f)
+                            color = heroSecondaryInk
                         )
 
                         Spacer(modifier = Modifier.height(18.dp))
@@ -272,8 +315,8 @@ fun MilestoneDetailScreen(
                                 .fillMaxWidth()
                                 .height(7.dp)
                                 .clip(RoundedCornerShape(100.dp)),
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.28f),
+                            color = heroPrimaryInk,
+                            trackColor = heroTrackBg,
                             strokeCap = StrokeCap.Round
                         )
                     }
@@ -381,7 +424,9 @@ fun MilestoneDetailScreen(
                             onClick = { onPinWidget(selectedWidgetStyle) },
                             shape = RoundedCornerShape(100.dp),
                             contentPadding = PaddingValues(vertical = 14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = milestone.palette.accentColor),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 50.dp)

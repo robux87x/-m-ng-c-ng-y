@@ -230,8 +230,8 @@ private fun WidgetConfigScreen(
                         ) {
                             items(milestones, key = { it.id }) { milestone ->
                                 val daysLeft = milestone.daysRemaining(today)
-                                val accent = if (dark) milestone.palette.darkAccentColor else milestone.palette.accentColor
-                                val softBg = if (dark) milestone.palette.darkContainerColor else milestone.palette.softContainerColor
+                                val accent = milestone.accentColor(dark)
+                                val softBg = milestone.softContainerColor(dark)
 
                                 Surface(
                                     shape = RoundedCornerShape(20.dp),

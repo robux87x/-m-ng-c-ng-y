@@ -14,7 +14,9 @@ import com.example.MainActivity
 import com.example.R
 import com.example.data.local.AppDatabase
 import com.example.data.model.DateUtils
+import com.example.data.model.ImageStorageUtils
 import com.example.data.model.Milestone
+import com.example.data.model.WidgetColorUtils
 import com.example.data.model.WidgetPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -274,23 +276,69 @@ object MilestoneWidgetUpdater {
         val today = DateUtils.todayEpochDay()
         val daysLeft = milestone.daysRemaining(today)
         val effectiveTarget = milestone.effectiveTargetEpochDay(today)
-        val bgRes = when (style) {
-            WidgetSizeStyle.SMALL_2X2 -> milestone.palette.widgetBackgroundRes
-            WidgetSizeStyle.WIDE_4X2 -> milestone.palette.widgetWideBackgroundRes
+
+        val widthPx = if (style == WidgetSizeStyle.SMALL_2X2) 280 else 480
+        val heightPx = if (style == WidgetSizeStyle.SMALL_2X2) 280 else 220
+        val cornerPx = if (style == WidgetSizeStyle.SMALL_2X2) 44f else 40f
+
+        var useDarkText = false
+        val photoPath = milestone.backgroundImagePath
+        val customArgb = milestone.customColorArgb
+
+        when {
+            !photoPath.isNullOrBlank() -> {
+                val photoBitmap = ImageStorageUtils.createRoundedPhotoBitmap(
+                    path = photoPath,
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    cornerRadiusPx = cornerPx
+                )
+                if (photoBitmap != null) {
+                    views.setImageViewBitmap(R.id.widget_bg_image, photoBitmap)
+                } else {
+                    val fallbackRes = when (style) {
+                        WidgetSizeStyle.SMALL_2X2 -> milestone.palette.widgetBackgroundRes
+                        WidgetSizeStyle.WIDE_4X2 -> milestone.palette.widgetWideBackgroundRes
+                    }
+                    views.setImageViewResource(R.id.widget_bg_image, fallbackRes)
+                }
+            }
+            customArgb != null -> {
+                val colorBitmap = ImageStorageUtils.createRoundedColorBitmap(
+                    startColor = customArgb,
+                    endColor = WidgetColorUtils.deriveGradientEnd(customArgb),
+                    widthPx = widthPx,
+                    heightPx = heightPx,
+                    cornerRadiusPx = cornerPx,
+                    horizontal = (style == WidgetSizeStyle.WIDE_4X2)
+                )
+                views.setImageViewBitmap(R.id.widget_bg_image, colorBitmap)
+                useDarkText = WidgetColorUtils.isLightColor(customArgb)
+            }
+            else -> {
+                val bgRes = when (style) {
+                    WidgetSizeStyle.SMALL_2X2 -> milestone.palette.widgetBackgroundRes
+                    WidgetSizeStyle.WIDE_4X2 -> milestone.palette.widgetWideBackgroundRes
+                }
+                views.setImageViewResource(R.id.widget_bg_image, bgRes)
+            }
         }
 
-        views.setImageViewResource(R.id.widget_bg_image, bgRes)
+        val primaryTextColor = if (useDarkText) Color.parseColor("#1F1A17") else Color.WHITE
+        val secondaryTextColor = if (useDarkText) Color.parseColor("#CC1F1A17") else Color.parseColor("#E8FFFFFF")
+        val pillBgRes = if (useDarkText) R.drawable.bg_widget_pill_dark else R.drawable.bg_widget_pill
+
         views.setTextViewText(R.id.widget_title, milestone.title)
-        views.setTextColor(R.id.widget_title, Color.WHITE)
+        views.setTextColor(R.id.widget_title, primaryTextColor)
         views.setTextViewText(R.id.widget_days_number, DateUtils.formatDaysNumberText(daysLeft))
-        views.setTextColor(R.id.widget_days_number, Color.WHITE)
+        views.setTextColor(R.id.widget_days_number, primaryTextColor)
         views.setTextViewText(R.id.widget_days_label, DateUtils.formatDaysStatusLabel(daysLeft))
-        views.setTextColor(R.id.widget_days_label, Color.parseColor("#E8FFFFFF"))
+        views.setTextColor(R.id.widget_days_label, secondaryTextColor)
 
         if (style == WidgetSizeStyle.SMALL_2X2) {
             views.setTextViewText(R.id.widget_date, DateUtils.formatCompactDateVi(effectiveTarget))
-            views.setTextColor(R.id.widget_date, Color.parseColor("#F5FFFFFF"))
-            views.setInt(R.id.widget_date, "setBackgroundResource", R.drawable.bg_widget_pill)
+            views.setTextColor(R.id.widget_date, secondaryTextColor)
+            views.setInt(R.id.widget_date, "setBackgroundResource", pillBgRes)
         } else {
             val categoryLabel = if (milestone.repeatYearly) {
                 "${milestone.category.labelVi} • Hàng năm"
@@ -299,12 +347,37 @@ object MilestoneWidgetUpdater {
             }
             views.setViewVisibility(R.id.widget_category, View.VISIBLE)
             views.setTextViewText(R.id.widget_category, categoryLabel)
+            views.setTextColor(R.id.widget_category, secondaryTextColor)
+            views.setInt(R.id.widget_category, "setBackgroundResource", pillBgRes)
             views.setTextViewText(R.id.widget_date, DateUtils.formatFullDateVi(effectiveTarget))
-            views.setTextColor(R.id.widget_date, Color.parseColor("#E6FFFFFF"))
+            views.setTextColor(R.id.widget_date, secondaryTextColor)
             views.setInt(R.id.widget_date, "setBackgroundResource", 0)
             views.setViewVisibility(R.id.widget_progress, View.VISIBLE)
             val progressPct = (milestone.progress(today) * 100f).toInt().coerceIn(4, 100)
             views.setProgressBar(R.id.widget_progress, 100, progressPct, false)
+            if (useDarkText && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    R.id.widget_progress,
+                    "setProgressTintList",
+                    android.content.res.ColorStateList.valueOf(Color.parseColor("#FF1F1A17"))
+                )
+                views.setColorStateList(
+                    R.id.widget_progress,
+                    "setProgressBackgroundTintList",
+                    android.content.res.ColorStateList.valueOf(Color.parseColor("#331F1A17"))
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    R.id.widget_progress,
+                    "setProgressTintList",
+                    android.content.res.ColorStateList.valueOf(Color.WHITE)
+                )
+                views.setColorStateList(
+                    R.id.widget_progress,
+                    "setProgressBackgroundTintList",
+                    android.content.res.ColorStateList.valueOf(Color.parseColor("#38FFFFFF"))
+                )
+            }
         }
 
         val openIntent = Intent(context, MainActivity::class.java).apply {

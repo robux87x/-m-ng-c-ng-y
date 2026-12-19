@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,6 +40,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -58,9 +62,27 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.DateUtils
 import com.example.data.model.DefaultQuickSuggestions
+import com.example.data.model.ImageStorageUtils
 import com.example.data.model.Milestone
 import com.example.data.model.MilestonePalette
 import com.example.data.model.QuickSuggestion
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Asynchronously decodes a stored widget background image file for crisp Compose previewing. */
+@Composable
+fun rememberWidgetPhotoBitmap(path: String?, maxSidePx: Int = 640): Bitmap? {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = path, key2 = maxSidePx) {
+        value = if (path.isNullOrBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                ImageStorageUtils.decodePreviewBitmap(path, maxSidePx)
+            }
+        }
+    }
+    return bitmap
+}
 
 fun MilestonePalette.gradientColors(): List<Color> = when (this) {
     MilestonePalette.TERRACOTTA -> listOf(Color(0xFFE46447), Color(0xFFBC3F24))
@@ -84,7 +106,11 @@ fun FeaturedHeroCard(
     val effectiveTarget = milestone.effectiveTargetEpochDay(todayEpochDay)
     val progress = milestone.progress(todayEpochDay)
     val dark = isSystemInDarkTheme()
-    val accent = if (dark) milestone.palette.darkAccentColor else milestone.palette.accentColor
+    val customPhoto = rememberWidgetPhotoBitmap(milestone.backgroundImagePath, maxSidePx = 720)
+    val hasPhoto = customPhoto != null
+    val accent = if (hasPhoto) Color.White else milestone.accentColor(dark)
+    val mutedOnHero = if (hasPhoto) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryOnHero = if (hasPhoto) Color.White else MaterialTheme.colorScheme.onSurface
     val cardBase = MaterialTheme.colorScheme.surface
     val scrimStart = if (dark) Color(0xF5211C19) else Color(0xF2FFFFFF)
     val scrimMid = if (dark) Color(0xD6211C19) else Color(0xCCFFFDF9)
@@ -106,26 +132,47 @@ fun FeaturedHeroCard(
             .testTag("featured_hero_card")
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            // Subtle warm editorial sunrise backdrop
-            Image(
-                painter = painterResource(id = R.drawable.img_hero_countdown),
-                contentDescription = stringResource(R.string.cd_hero_background),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(if (dark) 0.30f else 0.78f)
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            0.0f to scrimStart,
-                            0.55f to scrimMid,
-                            1.0f to scrimEnd
+            if (customPhoto != null) {
+                Image(
+                    bitmap = customPhoto.asImageBitmap(),
+                    contentDescription = milestone.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0x990F0C0A),
+                                    Color(0x780F0C0A),
+                                    Color(0xC20F0C0A)
+                                )
+                            )
                         )
-                    )
-            )
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.img_hero_countdown),
+                    contentDescription = stringResource(R.string.cd_hero_background),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .alpha(if (dark) 0.30f else 0.78f)
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                0.0f to scrimStart,
+                                0.55f to scrimMid,
+                                1.0f to scrimEnd
+                            )
+                        )
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -139,7 +186,7 @@ fun FeaturedHeroCard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = accent.copy(alpha = 0.14f)
+                        color = if (hasPhoto) Color.White.copy(alpha = 0.22f) else accent.copy(alpha = 0.14f)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -163,7 +210,11 @@ fun FeaturedHeroCard(
                     if (milestone.repeatYearly) {
                         Surface(
                             shape = RoundedCornerShape(100.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                            color = if (hasPhoto) {
+                                Color.White.copy(alpha = 0.20f)
+                            } else {
+                                MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
+                            }
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -173,13 +224,13 @@ fun FeaturedHeroCard(
                                 Icon(
                                     imageVector = Icons.Rounded.Autorenew,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = mutedOnHero,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
                                     text = "Hàng năm",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = mutedOnHero
                                 )
                             }
                         }
@@ -194,9 +245,7 @@ fun FeaturedHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = if (daysLeft == 0L) "Hôm nay" else DateUtils.formatDaysNumberText(daysLeft),
                                 style = if (daysLeft == 0L) {
@@ -212,7 +261,7 @@ fun FeaturedHeroCard(
                                 Text(
                                     text = "ngày nữa",
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = mutedOnHero,
                                     modifier = Modifier.alignByBaseline()
                                 )
                             }
@@ -223,7 +272,7 @@ fun FeaturedHeroCard(
                         Text(
                             text = milestone.title,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = primaryOnHero,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -237,13 +286,13 @@ fun FeaturedHeroCard(
                             Icon(
                                 imageVector = Icons.Rounded.Schedule,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = mutedOnHero,
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = DateUtils.formatFullDateVi(effectiveTarget),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = mutedOnHero
                             )
                         }
                     }
@@ -258,7 +307,7 @@ fun FeaturedHeroCard(
                         .height(6.dp)
                         .clip(RoundedCornerShape(100.dp)),
                     color = accent,
-                    trackColor = accent.copy(alpha = 0.16f),
+                    trackColor = if (hasPhoto) Color.White.copy(alpha = 0.28f) else accent.copy(alpha = 0.16f),
                     strokeCap = StrokeCap.Round
                 )
 
@@ -276,15 +325,22 @@ fun FeaturedHeroCard(
                             DateUtils.formatBreakdownVi(daysLeft)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = mutedOnHero,
                         modifier = Modifier.weight(1f)
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
 
+                    val pinButtonBg = if (hasPhoto) {
+                        Color.White.copy(alpha = 0.92f)
+                    } else {
+                        milestone.accentColor(dark)
+                    }
+                    val pinButtonContent = if (hasPhoto) Color(0xFF1F1A17) else Color.White
+
                     Surface(
                         shape = RoundedCornerShape(100.dp),
-                        color = accent,
+                        color = pinButtonBg,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .clip(RoundedCornerShape(100.dp))
@@ -299,7 +355,7 @@ fun FeaturedHeroCard(
                             Icon(
                                 imageVector = Icons.Rounded.Widgets,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = pinButtonContent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -309,7 +365,7 @@ fun FeaturedHeroCard(
                                     stringResource(R.string.action_pin_widget)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = Color.White
+                                color = pinButtonContent
                             )
                         }
                     }
@@ -331,8 +387,9 @@ fun MilestoneRowCard(
     val daysLeft = milestone.daysRemaining(todayEpochDay)
     val effectiveTarget = milestone.effectiveTargetEpochDay(todayEpochDay)
     val dark = isSystemInDarkTheme()
-    val accent = if (dark) milestone.palette.darkAccentColor else milestone.palette.accentColor
-    val softBg = if (dark) milestone.palette.darkContainerColor else milestone.palette.softContainerColor
+    val accent = milestone.accentColor(dark)
+    val softBg = milestone.softContainerColor(dark)
+    val badgePhoto = rememberWidgetPhotoBitmap(milestone.backgroundImagePath, maxSidePx = 220)
 
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -354,7 +411,7 @@ fun MilestoneRowCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left day count badge
+            // Left day count badge (photo thumbnail with scrim OR soft custom/palette tint)
             Box(
                 modifier = Modifier
                     .width(74.dp)
@@ -363,6 +420,21 @@ fun MilestoneRowCard(
                     .background(softBg),
                 contentAlignment = Alignment.Center
             ) {
+                if (badgePhoto != null) {
+                    Image(
+                        bitmap = badgePhoto.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0x780F0C0A))
+                    )
+                }
+
+                val badgeInk = if (badgePhoto != null) Color.White else accent
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = if (daysLeft == 0L) "0" else DateUtils.formatDaysNumberText(daysLeft),
@@ -370,7 +442,7 @@ fun MilestoneRowCard(
                             fontSize = if (kotlin.math.abs(daysLeft) >= 1000) 20.sp else 27.sp,
                             fontWeight = FontWeight.ExtraBold
                         ),
-                        color = accent,
+                        color = badgeInk,
                         maxLines = 1
                     )
                     Text(
@@ -380,7 +452,7 @@ fun MilestoneRowCard(
                             else -> "ĐÃ QUA"
                         },
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        color = accent
+                        color = badgeInk
                     )
                 }
             }
@@ -485,25 +557,54 @@ fun WidgetPreviewSmall(
 ) {
     val daysLeft = milestone.daysRemaining(todayEpochDay)
     val effectiveTarget = milestone.effectiveTargetEpochDay(todayEpochDay)
-    val gradient = Brush.linearGradient(milestone.palette.gradientColors())
+    val photoBitmap = rememberWidgetPhotoBitmap(milestone.backgroundImagePath, maxSidePx = 420)
+    val useDarkText = photoBitmap == null && milestone.usesDarkWidgetText
+    val primaryInk = if (useDarkText) Color(0xFF1F1A17) else Color.White
+    val secondaryInk = if (useDarkText) Color(0xCC1F1A17) else Color.White.copy(alpha = 0.90f)
+    val pillBg = if (useDarkText) Color(0x1F1F1A17) else Color.White.copy(alpha = 0.22f)
+    val borderColor = if (useDarkText) Color(0x26000000) else Color.White.copy(alpha = 0.22f)
+    val gradient = Brush.linearGradient(milestone.widgetGradientColors())
 
     Box(
         modifier = modifier
             .size(144.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(gradient)
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
-            .padding(14.dp)
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
     ) {
+        if (photoBitmap != null) {
+            Image(
+                bitmap = photoBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0x780F0C0A),
+                                Color(0x5F0F0C0A),
+                                Color(0x9B0F0C0A)
+                            )
+                        )
+                    )
+            )
+        }
+
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
                 text = milestone.title.ifBlank { "Tên điểm mốc" },
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = primaryInk,
                 maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
@@ -516,7 +617,7 @@ fun WidgetPreviewSmall(
                         fontSize = 38.sp,
                         fontWeight = FontWeight.ExtraBold
                     ),
-                    color = Color.White,
+                    color = primaryInk,
                     maxLines = 1
                 )
                 Text(
@@ -525,20 +626,20 @@ fun WidgetPreviewSmall(
                         fontSize = 10.sp,
                         letterSpacing = 1.sp
                     ),
-                    color = Color.White.copy(alpha = 0.9f)
+                    color = secondaryInk
                 )
             }
 
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(100.dp))
-                    .background(Color.White.copy(alpha = 0.20f))
+                    .background(pillBg)
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = DateUtils.formatCompactDateVi(effectiveTarget),
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                    color = Color.White
+                    color = secondaryInk
                 )
             }
         }
@@ -554,7 +655,14 @@ fun WidgetPreviewWide(
     val daysLeft = milestone.daysRemaining(todayEpochDay)
     val effectiveTarget = milestone.effectiveTargetEpochDay(todayEpochDay)
     val progress = milestone.progress(todayEpochDay).coerceIn(0.04f, 1f)
-    val gradient = Brush.horizontalGradient(milestone.palette.gradientColors())
+    val photoBitmap = rememberWidgetPhotoBitmap(milestone.backgroundImagePath, maxSidePx = 640)
+    val useDarkText = photoBitmap == null && milestone.usesDarkWidgetText
+    val primaryInk = if (useDarkText) Color(0xFF1F1A17) else Color.White
+    val secondaryInk = if (useDarkText) Color(0xCC1F1A17) else Color.White.copy(alpha = 0.88f)
+    val pillBg = if (useDarkText) Color(0x1F1F1A17) else Color.White.copy(alpha = 0.22f)
+    val trackColor = if (useDarkText) Color(0x2E1F1A17) else Color.White.copy(alpha = 0.28f)
+    val borderColor = if (useDarkText) Color(0x26000000) else Color.White.copy(alpha = 0.22f)
+    val gradient = Brush.horizontalGradient(milestone.widgetGradientColors())
 
     Box(
         modifier = modifier
@@ -563,11 +671,34 @@ fun WidgetPreviewWide(
             .height(126.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(gradient)
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
     ) {
+        if (photoBitmap != null) {
+            Image(
+                bitmap = photoBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0x780F0C0A),
+                                Color(0x5F0F0C0A),
+                                Color(0x9B0F0C0A)
+                            )
+                        )
+                    )
+            )
+        }
+
         Row(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -579,7 +710,7 @@ fun WidgetPreviewWide(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(100.dp))
-                        .background(Color.White.copy(alpha = 0.20f))
+                        .background(pillBg)
                         .padding(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
@@ -589,7 +720,7 @@ fun WidgetPreviewWide(
                             milestone.category.labelVi
                         },
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = Color.White,
+                        color = secondaryInk,
                         maxLines = 1
                     )
                 }
@@ -599,7 +730,7 @@ fun WidgetPreviewWide(
                 Text(
                     text = milestone.title.ifBlank { "Tên điểm mốc" },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = primaryInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -607,7 +738,7 @@ fun WidgetPreviewWide(
                 Text(
                     text = DateUtils.formatFullDateVi(effectiveTarget),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.88f),
+                    color = secondaryInk,
                     maxLines = 1
                 )
 
@@ -619,8 +750,8 @@ fun WidgetPreviewWide(
                         .fillMaxWidth()
                         .height(5.dp)
                         .clip(RoundedCornerShape(100.dp)),
-                    color = Color.White,
-                    trackColor = Color.White.copy(alpha = 0.28f),
+                    color = primaryInk,
+                    trackColor = trackColor,
                     strokeCap = StrokeCap.Round
                 )
             }
@@ -632,7 +763,7 @@ fun WidgetPreviewWide(
                 Text(
                     text = DateUtils.formatDaysNumberText(daysLeft),
                     style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color.White,
+                    color = primaryInk,
                     maxLines = 1
                 )
                 Text(
@@ -641,7 +772,7 @@ fun WidgetPreviewWide(
                         fontSize = 10.sp,
                         letterSpacing = 1.sp
                     ),
-                    color = Color.White.copy(alpha = 0.9f)
+                    color = secondaryInk
                 )
             }
         }
