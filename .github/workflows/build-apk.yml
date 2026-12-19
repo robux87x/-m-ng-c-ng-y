@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -94,3 +94,12 @@ jobs:
           name: DemNguoc-debug-apk
           path: apk-output/DemNguoc-debug.apk
           retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Đếm Ngược (Latest APK)
+          body: File cài đặt Android APK được build tự động từ GitHub Actions.
+          files: apk-output/DemNguoc-debug.apk
+          make_latest: "true"
